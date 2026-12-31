@@ -4873,6 +4873,10 @@ int smblib_get_prop_dc_voltage_max(struct smb_charger *chg,
 		rc = power_supply_get_property(chg->wls_psy,
 				POWER_SUPPLY_PROP_VOLTAGE_MAX,
 				val);
+		if (rc == -EINVAL) {
+			val->intval = MICRO_12V;
+			return 0;
+		}
 		if (rc < 0) {
 			dev_err(chg->dev, "Couldn't get VOLTAGE_MAX, rc=%d\n",
 					rc);

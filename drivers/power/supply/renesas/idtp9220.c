@@ -341,7 +341,7 @@ static int idtp9220_get_vout_regulator(struct idtp9220_device_info *di)
 	u8 vout_l, vout_h;
 	u16 vout;
 
-	if (!di)
+	if (!di || !di->dcin_present)
 		return 0;
 
 	di->bus.read(di, REG_REGULATOR_L, &vout_l);

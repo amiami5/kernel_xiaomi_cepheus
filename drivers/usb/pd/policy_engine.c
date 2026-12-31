@@ -993,6 +993,12 @@ static int pd_select_pdo(struct usbpd *pd, int pdo_pos, int uv, int ua)
 
 	pd->requested_current = curr;
 	pd->requested_pdo = pdo_pos;
+#ifdef CONFIG_MACH_XIAOMI_CEPHEUS
+	usbpd_info(&pd->dev, "select_pdo: pos=%d type=%s uv=%d ua=%d\n",
+			pdo_pos,
+			(type == PD_SRC_PDO_TYPE_AUGMENTED) ? "PPS" : "FIXED",
+			pd->requested_voltage, curr * 1000);
+#endif
 
 	return 0;
 }
@@ -1088,8 +1094,10 @@ static int pd_eval_src_caps(struct usbpd *pd)
 	union power_supply_propval val;
 	bool pps_found = false;
 	u32 first_pdo = pd->received_pdos[0];
+#if defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU) || defined(CONFIG_MACH_XIAOMI_CEPHEUS)
+	int max_volt = 0, min_volt = 0, max_curr = 0;
+#endif
 #if defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU)
-	int max_volt, min_volt, max_curr;
 	int pps_min_power = 0;
 #endif
 
@@ -1118,7 +1126,7 @@ static int pd_eval_src_caps(struct usbpd *pd)
 		}
 	}
 
-#if defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU)
+#if defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU) || defined(CONFIG_MACH_XIAOMI_CEPHEUS)
 	for (i = 0; i < ARRAY_SIZE(pd->received_pdos); i++) {
 		u32 pdo = pd->received_pdos[i];
 
@@ -1134,11 +1142,13 @@ static int pd_eval_src_caps(struct usbpd *pd)
 			min_volt = PD_APDO_MIN_VOLT(pdo) * 100;
 			max_curr = PD_APDO_MAX_CURR(pdo) * 50;
 
+#if defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU)
 			if (pps_min_power < max_volt * max_curr || pps_min_power == 0) {
 				pps_min_power = max_volt * max_curr;
 				if (pps_min_power < USBPD_WEAK_PPS_POWER)
 					pd->pps_weak_limit = true;
 			}
+#endif
 		}
 		usbpd_info(&pd->dev, "%s max_volt:%d,min_volt:%d,max_curr:%d\n",
 				(PD_SRC_PDO_TYPE(pdo) == PD_SRC_PDO_TYPE_AUGMENTED) ? "PPS" : "PD2.0",
@@ -1149,6 +1159,10 @@ static int pd_eval_src_caps(struct usbpd *pd)
 	val.intval = pps_found ?
 			POWER_SUPPLY_PD_PPS_ACTIVE :
 			POWER_SUPPLY_PD_ACTIVE;
+#ifdef CONFIG_MACH_XIAOMI_CEPHEUS
+	usbpd_info(&pd->dev, "src_caps evaluated: spec_rev=%d pd_active=%d\n",
+			pd->spec_rev, val.intval);
+#endif
 	power_supply_set_property(pd->usb_psy,
 			POWER_SUPPLY_PROP_PD_ACTIVE, &val);
 
