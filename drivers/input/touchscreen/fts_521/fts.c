@@ -4236,7 +4236,11 @@ int fts_fw_update(struct fts_ts_info *info, const char *fw_name, int force)
 		else
 			retval = flashProcedure(fw_name, crc_status, keep_cx);
 
-		if ((retval & 0xFF000000) == ERROR_FLASH_PROCEDURE) {
+		if (retval == (ERROR_FLASH_PROCEDURE | ERROR_MEMH_READ | ERROR_FILE_NOT_FOUND)) {
+			logError(1,
+				 "%s %s: firmware file %s not found, skipping update\n",
+				 tag, __func__, fw_name);
+		} else if ((retval & 0xFF000000) == ERROR_FLASH_PROCEDURE) {
 			logError(1,
 				 "%s %s: firmware update failed and retry! ERROR %08X\n",
 				 tag, __func__, retval);

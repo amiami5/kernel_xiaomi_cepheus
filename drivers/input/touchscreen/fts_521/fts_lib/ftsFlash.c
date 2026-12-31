@@ -133,7 +133,7 @@ int getFWdata(const char *pathToFile, u8 **data, int *size)
 		dev = getDev();
 
 		if (dev != NULL) {
-			res = request_firmware(&fw, path, dev);
+			res = request_firmware_direct(&fw, path, dev);
 			if (res == 0) {
 				*size = fw->size;
 				*data =
@@ -149,7 +149,7 @@ int getFWdata(const char *pathToFile, u8 **data, int *size)
 				memcpy(*data, (u8 *) fw->data, (*size));
 				release_firmware(fw);
 			} else {
-				logError(1,
+				logError(0,
 					 "%s getFWdata: No File found! ERROR %08X\n",
 					 tag, ERROR_FILE_NOT_FOUND);
 				return ERROR_FILE_NOT_FOUND;
@@ -184,9 +184,10 @@ int readFwFile(const char *path, Firmware *fw, int keep_cx)
 
 	res = getFWdata(path, &orig_data, &orig_size);
 	if (res < OK) {
-		logError(1,
-			 "%s readFwFile: impossible retrieve FW... ERROR %08X\n",
-			 tag, ERROR_MEMH_READ);
+		if (res != ERROR_FILE_NOT_FOUND)
+			logError(1,
+				 "%s readFwFile: impossible retrieve FW... ERROR %08X\n",
+				 tag, ERROR_MEMH_READ);
 		return (res | ERROR_MEMH_READ);
 	}
 	res = parseBinFile(orig_data, orig_size, fw, keep_cx);
@@ -216,8 +217,9 @@ int flashProcedure(const char *path, int force, int keep_cx)
 	logError(0, "%s Reading Fw file... \n", tag);
 	res = readFwFile(path, &fw, keep_cx);
 	if (res < OK) {
-		logError(1, "%s flashProcedure: ERROR %08X \n", tag,
-			 (res | ERROR_FLASH_PROCEDURE));
+		if (res != (ERROR_FILE_NOT_FOUND | ERROR_MEMH_READ))
+			logError(1, "%s flashProcedure: ERROR %08X \n", tag,
+				 (res | ERROR_FLASH_PROCEDURE));
 		kfree(fw.data);
 		return (res | ERROR_FLASH_PROCEDURE);
 	}
