@@ -81,7 +81,7 @@
 /*#define USE_ONE_FILE_NODE*/
 
 #ifndef FW_UPDATE_ON_PROBE
-#define EXP_FN_WORK_DELAY_MS				10000
+#define EXP_FN_WORK_DELAY_MS				2000
 #endif
 
 /**** END ****/
